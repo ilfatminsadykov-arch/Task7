@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &5153501066504532774
+--- !u!1 &369616742751029672
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,12 +8,13 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 5213389007926836737}
-  - component: {fileID: 3876692176107045666}
-  - component: {fileID: 1861246538004257616}
-  - component: {fileID: 2486999359209567068}
-  - component: {fileID: 2949833948977808847}
-  - component: {fileID: 4417454423906824706}
+  - component: {fileID: 7075868272909476753}
+  - component: {fileID: 7509481395268417069}
+  - component: {fileID: 3666406449781668251}
+  - component: {fileID: 5315593798650597102}
+  - component: {fileID: 3855554965787654874}
+  - component: {fileID: 4335936366311575474}
+  - component: {fileID: 4250507558854080885}
   m_Layer: 0
   m_Name: Ramp
   m_TagString: Untagged
@@ -21,13 +22,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &5213389007926836737
+--- !u!4 &7075868272909476753
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5153501066504532774}
+  m_GameObject: {fileID: 369616742751029672}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -36,14 +37,14 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!212 &3876692176107045666
+--- !u!212 &7509481395268417069
 SpriteRenderer:
   serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5153501066504532774}
+  m_GameObject: {fileID: 369616742751029672}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -96,13 +97,13 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
---- !u!61 &1861246538004257616
+--- !u!61 &3666406449781668251
 BoxCollider2D:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5153501066504532774}
+  m_GameObject: {fileID: 369616742751029672}
   m_Enabled: 1
   serializedVersion: 3
   m_Density: 1
@@ -132,9 +133,9 @@ BoxCollider2D:
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
   m_SpriteTilingProperty:
-    border: {x: 0.099999994, y: 0.08, z: 0.099999994, w: 0.08}
+    border: {x: 0.15, y: 0.1453125, z: 0.15, w: 0.1453125}
     pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 1.28, y: 0.32}
+    oldSize: {x: 1.2, y: 0.3}
     newSize: {x: 4.2, y: 0.3}
     adaptiveTilingThreshold: 0.5
     drawMode: 1
@@ -142,26 +143,26 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 4.2, y: 0.3}
   m_EdgeRadius: 0
---- !u!114 &2486999359209567068
+--- !u!114 &5315593798650597102
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5153501066504532774}
+  m_GameObject: {fileID: 369616742751029672}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 81a52f9420192db4292ee2b60cd4d1a6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ResizableBlock
   size: {x: 4.2, y: 0.3}
---- !u!114 &2949833948977808847
+--- !u!114 &3855554965787654874
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5153501066504532774}
+  m_GameObject: {fileID: 369616742751029672}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a4884b0d8e7bfd14f8405af8a804bbc3, type: 3}
@@ -170,18 +171,33 @@ MonoBehaviour:
   minAngle: -45
   maxAngle: 45
   normalColor: {r: 1, g: 1, b: 1, a: 1}
-  selectedColor: {r: 1, g: 0.9, b: 0.45, a: 1}
---- !u!114 &4417454423906824706
+  selectedColor: {r: 1, g: 0.86, b: 0.6, a: 1}
+--- !u!114 &4335936366311575474
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5153501066504532774}
+  m_GameObject: {fileID: 369616742751029672}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7465f60da8592cf4bbadd3156710d1bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DropShadow
+  source: {fileID: 0}
+  offset: {x: 0.05, y: -0.13}
+  sortingOrder: -20
+--- !u!114 &4250507558854080885
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 369616742751029672}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 54adbc1d6ba265f438abac361b9eebbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WorldLabel
-  text: "\u0411\u0430\u043B\u043A\u0430"
-  offset: {x: 0, y: 0.6}
+  text: "\u0411\u0430\u043B\u043A\u0430 \xB7 \u043F\u043E\u0432\u043E\u0440\u043E\u0442 Q/E \u0438\u043B\u0438 \u043A\u043E\u043B\u0435\u0441\u043E\u043C"
+  offset: {x: 0, y: 0.45}

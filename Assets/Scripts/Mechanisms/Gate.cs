@@ -10,6 +10,7 @@ public class Gate : MonoBehaviour
 
     Rigidbody2D rb;
     Vector2 closedPos;
+    bool wasOpen;
 
     void Awake()
     {
@@ -20,6 +21,16 @@ public class Gate : MonoBehaviour
 
     void FixedUpdate()
     {
+        if (Open != wasOpen)
+        {
+            // ворота сдвинулись — клуб пара у основания и лёгкий толчок
+            wasOpen = Open;
+            var size = GetComponent<ResizableBlock>();
+            float half = size != null ? size.size.y / 2f : 2.5f;
+            Fx.Puff(closedPos + Vector2.down * (half - 0.2f), 8);
+            CameraShake.Add(0.08f);
+        }
+
         Vector2 target = Open ? closedPos + openOffset : closedPos;
         rb.MovePosition(Vector2.MoveTowards(rb.position, target, speed * Time.fixedDeltaTime));
     }

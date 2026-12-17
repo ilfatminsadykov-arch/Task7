@@ -23,14 +23,17 @@ public class PlayerTools : MonoBehaviour
         {
             DraggableWeight weight = null;
             RotatablePlatform platform = null;
+            IClickable clickable = null;
             foreach (var col in Physics2D.OverlapPointAll(mouse))
             {
                 if (weight == null) weight = col.GetComponent<DraggableWeight>();
                 if (platform == null) platform = col.GetComponent<RotatablePlatform>();
+                if (clickable == null) clickable = col.GetComponent<IClickable>();
             }
 
             if (weight != null) { Deselect(); dragged = weight; dragged.BeginDrag(mouse); Sfx.Play("click", 0.5f); }
             else if (platform != null) { Select(platform); Sfx.Play("click", 0.5f); }
+            else if (clickable != null) { Deselect(); clickable.Click(); Sfx.Play("click", 0.7f); }
             else Deselect();
         }
 

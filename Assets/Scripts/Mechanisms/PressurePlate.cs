@@ -7,8 +7,8 @@ public class PressurePlate : MonoBehaviour
     public Vector2 sensorSize = new Vector2(1.4f, 0.6f);
     public Vector2 sensorOffset = new Vector2(0, 0.45f);
     public float minMass = 3f;   // шар (масса 1) плиту не нажимает, груз (масса 5) нажимает
-    public Color offColor = new Color(1f, 0.45f, 0.4f);
-    public Color onColor = new Color(0.45f, 1f, 0.5f);
+    public Color offColor = Palette.CoralLight;
+    public Color onColor = Palette.Mint;
 
     SpriteRenderer sr;
     bool pressed;
@@ -35,6 +35,7 @@ public class PressurePlate : MonoBehaviour
             sr.color = pressed ? onColor : offColor;
             if (gate != null) gate.Open = pressed;
             Sfx.Play(pressed ? "gate_open" : "gate_close", 0.7f);
+            if (pressed) Fx.Burst((Vector2)transform.position + Vector2.up * 0.1f, onColor, 10, 2.5f, 0.35f, 0.5f, -2f);
         }
     }
 

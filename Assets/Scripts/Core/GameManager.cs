@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 
 public enum GameState { Setup, Running, Won, Failed }
@@ -20,6 +21,8 @@ public class GameManager : MonoBehaviour
     [Tooltip("Лимит времени настройки для третьей звезды, секунд")]
     public float setupTimeLimit = 7f;
     [TextArea(2, 4)] public string hint = "Настройте механизмы и нажмите Старт.";
+    [Tooltip("Запуск дольше этого (шар застрял или прыгает по кругу) считается неудачей, секунд")]
+    public float runTimeLimit = 30f;
 
     [Header("Ссылки")]
     public Ball ball;
@@ -28,17 +31,29 @@ public class GameManager : MonoBehaviour
     public GameState State { get; private set; } = GameState.Setup;
     public bool Paused { get; private set; }
 
-    const float BarHeight = 96f;
-
     readonly List<IResettable> resettables = new List<IResettable>();
     int attempts;
-    float setupTime, lastSetupTime;
+    float setupTime, lastSetupTime, runTime;
     bool starCollected;
     bool[] earned = new bool[3];
     bool newRecord;
     string failReason = "";
-    string sceneName, levelTitle;
+    string sceneName, levelTitle, levelName;
     int levelIndex = -1;
+
+    // Данные для интерфейса (LevelHud).
+    public int Attempts => attempts;
+    public int CurrentAttempt => attempts + (State == GameState.Setup ? 1 : 0);
+    public float SetupTime => setupTime;
+    public float LastSetupTime => lastSetupTime;
+    public bool StarCollected => starCollected;
+    public bool[] Earned => earned;
+    public bool NewRecord => newRecord;
+    public string FailReason => failReason;
+    public string LevelTitle => levelTitle;            // "Уровень 1. Балка"
+    public string LevelName => levelName;              // "Балка"
+    public int LevelNumber => levelIndex + 1;          // 0, если уровня нет в списке
+    public string SceneName => sceneName;
 
     void Awake()
     {
@@ -49,14 +64,17 @@ public class GameManager : MonoBehaviour
 
         sceneName = SceneManager.GetActiveScene().name;
         levelIndex = levelList != null ? levelList.IndexOf(sceneName) : -1;
-        levelTitle = levelIndex >= 0 ? $"Уровень {levelIndex + 1}. {levelList.levels[levelIndex].title}" : sceneName;
+        levelName = levelIndex >= 0 ? levelList.levels[levelIndex].title : sceneName;
+        levelTitle = levelIndex >= 0 ? $"Уровень {levelIndex + 1}. {levelName}" : sceneName;
     }
 
     void Start()
     {
         // Все объекты, которые умеют возвращаться в начальное состояние.
-        foreach (var mb in FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
+        foreach (var mb in FindObjectsByType<MonoBehaviour>())
             if (mb is IResettable r) resettables.Add(r);
+
+        gameObject.AddComponent<LevelHud>().Init(this);
     }
 
     void OnDestroy()
@@ -77,7 +95,9 @@ public class GameManager : MonoBehaviour
                 else if (GameInput.RetryPressed) ResetAttempt();
                 break;
             case GameState.Running:
+                runTime += Time.deltaTime;
                 if (GameInput.RetryPressed) ResetAttempt();   // прервать попытку (она засчитана)
+                else if (runTime > runTimeLimit) Fail("шар слишком долго не может добраться до корзины");
                 break;
             case GameState.Failed:
                 if (GameInput.RetryPressed || GameInput.StartPressed) ResetAttempt();
@@ -97,10 +117,12 @@ public class GameManager : MonoBehaviour
         attempts++;
         lastSetupTime = setupTime;
         starCollected = false;
+        runTime = 0;
         State = GameState.Running;
         if (tools != null) tools.Deselect();
         ball.Launch();
         Sfx.Play("start");
+        Fx.Puff(ball.transform.position, 6);
     }
 
     // Вернуть всё в начальное состояние (балки, груз, шар, звезда) и обнулить таймер настройки.
@@ -131,6 +153,10 @@ public class GameManager : MonoBehaviour
         foreach (bool e in earned) if (e) stars++;
         newRecord = SaveSystem.SubmitResult(sceneName, stars, attempts, lastSetupTime);
         Sfx.Play("win");
+        Vector2 p = ball.transform.position;
+        Fx.Confetti(p, 60);
+        Fx.Burst(p, Palette.Yellow, 16, 5f, 0.5f, 0.8f);
+        CameraShake.Add(0.3f);
     }
 
     public void Fail(string reason)
@@ -139,9 +165,11 @@ public class GameManager : MonoBehaviour
         State = GameState.Failed;
         failReason = reason;
         Sfx.Play("fail");
+        Fx.Puff(ball.transform.position, 12, new Color(0.45f, 0.42f, 0.6f, 0.45f), 0.7f);
+        CameraShake.Add(0.25f);
     }
 
-    void TogglePause()
+    public void TogglePause()
     {
         if (State == GameState.Won) return;
         Paused = !Paused;
@@ -150,7 +178,7 @@ public class GameManager : MonoBehaviour
 
     // ---------- переходы между сценами ----------
 
-    bool HasNext => levelList != null && levelIndex >= 0 && levelIndex + 1 < levelList.levels.Count;
+    public bool HasNext => levelList != null && levelIndex >= 0 && levelIndex + 1 < levelList.levels.Count;
 
     void Load(string scene)
     {
@@ -169,132 +197,11 @@ public class GameManager : MonoBehaviour
 
     // ---------- интерфейс ----------
 
-    // Находится ли курсор над панелью интерфейса (чтобы клик по кнопке не выбирал объекты).
+    // Находится ли курсор над интерфейсом (чтобы клик по кнопке не выбирал объекты на сцене).
+    // Все плашки интерфейса ловят луч, поэтому достаточно спросить EventSystem.
     public bool IsPointerOverHud(Vector2 screenPos)
     {
         if (Paused || State == GameState.Won || State == GameState.Failed) return true;
-        float yFromTop = (Screen.height - screenPos.y) / Ui.Scale;
-        return yFromTop < BarHeight || yFromTop > Ui.RefHeight - 30;
-    }
-
-    void OnGUI()
-    {
-        Ui.Init();
-        float w = Ui.BeginScaled();
-
-        DrawWorldLabels();
-        DrawTopBar(w);
-
-        if (Paused) DrawPause(w);
-        else if (State == GameState.Failed) DrawFail(w);
-        else if (State == GameState.Won) DrawWin(w);
-    }
-
-    void DrawWorldLabels()
-    {
-        var cam = Camera.main;
-        if (cam == null) return;
-        float s = Ui.Scale;
-        foreach (var l in WorldLabel.All)
-        {
-            if (l == null) continue;
-            Vector3 sp = cam.WorldToScreenPoint(l.transform.position + (Vector3)l.offset);
-            GUI.Label(new Rect(sp.x / s - 90, (Screen.height - sp.y) / s - 12, 180, 24), l.text, Ui.Label);
-        }
-    }
-
-    void DrawTopBar(float w)
-    {
-        GUI.Box(new Rect(0, 0, w, BarHeight), GUIContent.none, Ui.Bar);
-
-        float shown = State == GameState.Setup ? setupTime : lastSetupTime;
-        bool inTime = shown <= setupTimeLimit;
-        string timeColor = inTime ? "#ffffff" : "#ff7070";
-
-        GUI.Label(new Rect(16, 6, w - 760, 30), levelTitle, Ui.Title);
-        GUI.Label(new Rect(16, 36, w - 760, 26),
-            $"Попытка: {attempts + (State == GameState.Setup ? 1 : 0)}     " +
-            $"Настройка: <color={timeColor}>{shown:0.0} с</color> / {setupTimeLimit:0.#} с", Ui.Text);
-        // Подсказка уровня — полоса внизу экрана.
-        GUI.Box(new Rect(0, Ui.RefHeight - 30, w, 30), GUIContent.none, Ui.Bar);
-        GUI.Label(new Rect(16, Ui.RefHeight - 28, w - 32, 26), hint, Ui.Small);
-
-        // Предпросмотр звёзд: пройден / звезда на карте / время настройки.
-        var preview = new[] { State == GameState.Won, starCollected, inTime && State != GameState.Failed };
-        Ui.Stars(new Rect(w - 720, 22, 132, 44), preview);
-        GUI.Label(new Rect(w - 720, 66, 140, 24), "финиш · звезда · время", Ui.Small);
-
-        float x = w - 560, y = 24;
-        GUI.enabled = State == GameState.Setup && !Paused;
-        if (Ui.Btn(new Rect(x, y, 140, 48), "Старт (Space)")) StartRun();
-        GUI.enabled = !Paused && State != GameState.Won;
-        if (Ui.Btn(new Rect(x + 148, y, 140, 48), "Заново (R)")) ResetAttempt();
-        GUI.enabled = State != GameState.Won;
-        if (Ui.Btn(new Rect(x + 296, y, 120, 48), Paused ? "Продолжить" : "Пауза")) TogglePause();
-        GUI.enabled = true;
-        if (Ui.Btn(new Rect(x + 424, y, 120, 48), "Меню")) GoToMenu();
-    }
-
-    Rect CenterRect(float w, float pw, float ph) => new Rect(w / 2 - pw / 2, BarHeight + (Ui.RefHeight - BarHeight) / 2 - ph / 2, pw, ph);
-
-    void DrawPause(float w)
-    {
-        var r = CenterRect(w, 440, 320);
-        GUI.Box(r, GUIContent.none, Ui.Panel);
-        GUI.Label(new Rect(r.x, r.y + 16, r.width, 50), "Пауза", Ui.Big);
-        float bx = r.x + 60, bw = r.width - 120;
-        if (Ui.Btn(new Rect(bx, r.y + 85, bw, 46), "Продолжить")) TogglePause();
-        if (Ui.Btn(new Rect(bx, r.y + 139, bw, 46), "Начать уровень сначала")) ReloadLevel();
-        if (Ui.Btn(new Rect(bx, r.y + 193, bw, 46), "Выйти в меню")) GoToMenu();
-        Ui.VolumeRow(new Rect(r.x + 30, r.y + 260, r.width - 60, 30));
-    }
-
-    void DrawFail(float w)
-    {
-        var r = CenterRect(w, 520, 230);
-        GUI.Box(r, GUIContent.none, Ui.Panel);
-        GUI.Label(new Rect(r.x, r.y + 14, r.width, 50), "Неудача", Ui.Big);
-        GUI.Label(new Rect(r.x + 20, r.y + 70, r.width - 40, 50),
-            $"Причина: {failReason}.\nУровень вернётся в исходное состояние, таймер настройки обнулится.", Ui.Center);
-        if (Ui.Btn(new Rect(r.x + 40, r.y + 150, 250, 50), "Попробовать снова (R)")) ResetAttempt();
-        if (Ui.Btn(new Rect(r.x + 305, r.y + 150, 175, 50), "Меню")) GoToMenu();
-    }
-
-    void DrawWin(float w)
-    {
-        var r = CenterRect(w, 560, 400);
-        GUI.Box(r, GUIContent.none, Ui.Panel);
-        GUI.Label(new Rect(r.x, r.y + 12, r.width, 50), "Уровень пройден!", Ui.Big);
-        Ui.Stars(new Rect(r.x + r.width / 2 - 120, r.y + 70, 240, 80), earned);
-
-        // Три строки-критерия, у каждой своя иконка звезды.
-        string[] lines =
-        {
-            "Уровень пройден",
-            "Звезда на карте: " + (earned[1] ? "собрана" : "не собрана"),
-            $"Настройка: {lastSetupTime:0.0} с (нужно не больше {setupTimeLimit:0.#} с)"
-        };
-        float ly = r.y + 160;
-        for (int i = 0; i < 3; i++)
-        {
-            var icon = earned[i] ? Ui.StarFull : Ui.StarEmpty;
-            if (icon != null) GUI.DrawTexture(new Rect(r.x + 40, ly + 2, 22, 22), icon, ScaleMode.ScaleToFit);
-            GUI.Label(new Rect(r.x + 70, ly, r.width - 100, 26), lines[i], Ui.Text);
-            ly += 28;
-        }
-        string extra = $"Попыток в этом заходе: {attempts}";
-        var rec = SaveSystem.Get(sceneName);
-        if (newRecord) extra += "     <color=#7dff8a><b>Новый рекорд!</b></color>";
-        else if (rec != null) extra += $"     Рекорд: {rec.bestStars} зв. за {rec.bestAttempts} поп.";
-        GUI.Label(new Rect(r.x + 40, ly + 6, r.width - 80, 26), extra, Ui.Text);
-
-        float y = r.y + r.height - 70;
-        if (HasNext)
-        {
-            if (Ui.Btn(new Rect(r.x + 30, y, 180, 50), "Дальше (Space)")) NextLevel();
-        }
-        else GUI.Label(new Rect(r.x + 30, y, 180, 50), "Последний уровень!", Ui.Center);
-        if (Ui.Btn(new Rect(r.x + 220, y, 170, 50), "Ещё раз (R)")) ReloadLevel();
-        if (Ui.Btn(new Rect(r.x + 400, y, 130, 50), "Меню")) GoToMenu();
+        return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
     }
 }

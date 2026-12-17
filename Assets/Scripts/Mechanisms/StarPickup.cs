@@ -3,7 +3,7 @@ using UnityEngine;
 // Звезда на карте: засчитывается, если шар пролетит через неё во время попытки.
 public class StarPickup : MonoBehaviour, IResettable
 {
-    public float spinSpeed = 60f;
+    public float swayAngle = 12f;
     public float bobAmplitude = 0.12f;
     public float bobSpeed = 2f;
 
@@ -35,8 +35,10 @@ public class StarPickup : MonoBehaviour, IResettable
             }
             return;
         }
+        // покачивается, "дышит" и плавает вверх-вниз
         transform.position = basePos + Vector3.up * Mathf.Sin(Time.time * bobSpeed) * bobAmplitude;
-        transform.Rotate(0, 0, spinSpeed * Time.deltaTime);
+        transform.rotation = Quaternion.Euler(0, 0, Mathf.Sin(Time.time * bobSpeed * 0.7f) * swayAngle);
+        transform.localScale = baseScale * (1f + 0.06f * Mathf.Sin(Time.time * 4f));
     }
 
     void OnTriggerEnter2D(Collider2D other)
@@ -48,6 +50,7 @@ public class StarPickup : MonoBehaviour, IResettable
         col.enabled = false;
         pop = 0;
         gm.OnStarCollected();
+        Fx.Burst(transform.position, Palette.Yellow, 26, 6f, 0.6f, 0.8f);
     }
 
     public void ResetToStart()

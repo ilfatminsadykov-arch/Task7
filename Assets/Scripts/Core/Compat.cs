@@ -27,3 +27,9 @@ public interface IResettable
 {
     void ResetToStart();
 }
+
+// Объекты, которые переключаются кликом мыши во время подготовки (стрелка, паровой клапан).
+public interface IClickable
+{
+    void Click();
+}

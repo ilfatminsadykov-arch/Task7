@@ -118,10 +118,10 @@ TextureImporter:
       name: star_empty_0
       rect:
         serializedVersion: 2
-        x: 0
-        y: 1
-        width: 64
-        height: 62
+        x: 8
+        y: 12
+        width: 112
+        height: 106
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
